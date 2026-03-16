@@ -102,16 +102,20 @@ class GoodsManageController extends \app\BaseController
 
         $adminId = $this->request->adminId;  // AdminAuth 中间件注入
 
+        if (!$adminId) {
+            return $this->error('管理员身份异常，请重新登录');
+        }
+
         try {
             Db::transaction(function () use ($id, $reason, $adminId) {
                 /** @var \app\common\model\Goods $goods */
                 $goods = Goods::where('id', $id)->lock(true)->find();  // SELECT ... FOR UPDATE
 
                 if (!$goods) {
-                    throw new \Exception('商品不存在');
+                    throw new \think\exception\ValidateException('商品不存在');
                 }
                 if ($goods->status !== Goods::STATUS_ON_SALE) {
-                    throw new \Exception('只有上架商品才能执行下架操作');
+                    throw new \think\exception\ValidateException('只有上架商品才能执行下架操作');
                 }
 
                 $goods->status = Goods::STATUS_OFF_SALE;
@@ -125,8 +129,11 @@ class GoodsManageController extends \app\BaseController
                     $reason
                 );
             });
-        } catch (\Exception $e) {
+        } catch (\think\exception\ValidateException $e) {
             return $this->error($e->getMessage());
+        } catch (\Throwable $e) {
+            // Log infrastructure errors but don't expose them
+            return $this->error('操作失败，请稍后重试');
         }
 
         return $this->success([], '已下架');

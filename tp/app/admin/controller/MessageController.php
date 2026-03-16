@@ -11,8 +11,9 @@ class MessageController extends \app\BaseController
 
     private MerchantMessageService $service;
 
-    public function __construct()
+    public function __construct(\think\App $app)
     {
+        parent::__construct($app);
         $this->service = new MerchantMessageService();
     }
 

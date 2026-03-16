@@ -211,7 +211,7 @@ class GoodsManageController extends ApiController
         }
 
         // 上架：需当前已审核（status=1 或 2）
-        if ($status === 1 && !in_array($goods->status, [1, 2])) {
+        if ($status === 1 && !in_array($goods->status, [1, 2], true)) {
             return $this->error('商品尚未审核通过，无法上架');
         }
 
