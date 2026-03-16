@@ -206,7 +206,7 @@ class GoodsManageController extends ApiController
         }
 
         // 普通上下架：只允许 1 或 2
-        if (!in_array($status, [1, 2])) {
+        if (!in_array($status, [1, 2], true)) {
             return $this->error('无效的状态值');
         }
 
