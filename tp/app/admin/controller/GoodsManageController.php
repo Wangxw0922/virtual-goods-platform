@@ -2,6 +2,7 @@
 
 namespace app\admin\controller;
 
+use app\common\model\AdminNotice;
 use app\common\model\Goods;
 use app\common\model\Merchant;
 use app\common\service\MerchantMessageService;
@@ -63,29 +64,89 @@ class GoodsManageController extends \app\BaseController
      */
     public function approve($id)
     {
-        $goods = Goods::find($id);
-        if (!$goods) {
-            return $this->error('商品不存在');
-        }
+        $adminId = $this->request->adminId;
 
-        $goods->status = Goods::STATUS_ON_SALE;
-        $goods->save();
+        try {
+            Db::transaction(function () use ($id, $adminId) {
+                $goods = Goods::where('id', $id)->lock(true)->find();
+                if (!$goods) {
+                    throw new \think\exception\ValidateException('商品不存在');
+                }
+                if ($goods->status !== Goods::STATUS_PENDING) {
+                    throw new \think\exception\ValidateException('商品不在待审核状态');
+                }
+
+                $goods->status = Goods::STATUS_ON_SALE;
+                $goods->save();
+
+                (new MerchantMessageService())->createApproveNotice(
+                    (int) $goods->merchant_id,
+                    (int) $adminId,
+                    (int) $goods->id,
+                    $goods->name
+                );
+
+                AdminNotice::where('goods_id', (int) $goods->id)
+                    ->where('type', AdminNotice::TYPE_GOODS_RELIST)
+                    ->where('is_read', 0)
+                    ->update(['is_read' => 1]);
+            });
+        } catch (\think\exception\ValidateException $e) {
+            return $this->error($e->getMessage());
+        } catch (\Throwable $e) {
+            return $this->error('操作失败，请稍后重试');
+        }
 
         return $this->success([], '审核通过');
     }
 
     /**
-     * 审核拒绝
+     * 拒绝重新上架申请（商品退回下架状态，商家可修改后重新申请）
      */
     public function reject($id)
     {
-        $goods = Goods::find($id);
-        if (!$goods) {
-            return $this->error('商品不存在');
+        $reason  = trim($this->request->param('reason', ''));
+        $adminId = $this->request->adminId;
+
+        if (empty($reason)) {
+            return $this->error('请填写拒绝原因');
         }
 
-        $goods->status = Goods::STATUS_REJECTED;
-        $goods->save();
+        try {
+            Db::transaction(function () use ($id, $reason, $adminId) {
+                $goods = Goods::where('id', $id)->lock(true)->find();
+                if (!$goods) {
+                    throw new \think\exception\ValidateException('商品不存在');
+                }
+                if ($goods->status !== Goods::STATUS_PENDING) {
+                    throw new \think\exception\ValidateException('商品不在待审核状态');
+                }
+
+                // 若商品有 relist_note，说明是下架商品的重新上架申请 → 拒绝后回下架
+                // 若无 relist_note，说明是仓库中商品的首次提审 → 拒绝后回仓库
+                $goods->status = !empty($goods->relist_note)
+                    ? Goods::STATUS_OFF_SALE
+                    : Goods::STATUS_WAREHOUSE;
+                $goods->save();
+
+                (new MerchantMessageService())->createRelistRejectedNotice(
+                    (int) $goods->merchant_id,
+                    (int) $adminId,
+                    (int) $goods->id,
+                    $goods->name,
+                    $reason
+                );
+
+                AdminNotice::where('goods_id', (int) $goods->id)
+                    ->where('type', AdminNotice::TYPE_GOODS_RELIST)
+                    ->where('is_read', 0)
+                    ->update(['is_read' => 1]);
+            });
+        } catch (\think\exception\ValidateException $e) {
+            return $this->error($e->getMessage());
+        } catch (\Throwable $e) {
+            return $this->error('操作失败，请稍后重试');
+        }
 
         return $this->success([], '已拒绝');
     }
@@ -118,7 +179,9 @@ class GoodsManageController extends \app\BaseController
                     throw new \think\exception\ValidateException('只有上架商品才能执行下架操作');
                 }
 
-                $goods->status = Goods::STATUS_OFF_SALE;
+                $goods->status         = Goods::STATUS_OFF_SALE;
+                $goods->offline_reason = $reason;
+                $goods->relist_note    = null;
                 $goods->save();
 
                 (new MerchantMessageService())->createOfflineNotice(

@@ -4,6 +4,7 @@ namespace app\api\controller;
 
 use app\common\model\Goods;
 use app\common\model\CardItem;
+use app\common\service\AdminNoticeService;
 use think\facade\Db;
 use think\exception\ValidateException;
 
@@ -58,6 +59,12 @@ class GoodsManageController extends ApiController
             'category_id', 'name', 'description', 'cover_image',
             'price', 'original_price', 'type', 'delivery_type',
             'seo_title', 'seo_keywords', 'seo_description',
+            'card_send_order', 'stock_deduct_type', 'stock_display_type',
+            'min_buy_qty', 'limit_buy_qty', 'is_hidden',
+            'stock_warning', 'cost_price', 'fee_bear',
+            'coupon_disabled', 'sort_weight', 'query_password',
+            'usage_guide',
+            'save_to_warehouse',
         ]);
 
         // 参数验证
@@ -77,7 +84,22 @@ class GoodsManageController extends ApiController
             $goods->original_price = $data['original_price'] ?? $data['price'];
             $goods->type = $data['type'] ?? Goods::TYPE_ONE_TIME;
             $goods->delivery_type = $data['delivery_type'] ?? Goods::DELIVERY_AUTO;
-            $goods->status = Goods::STATUS_PENDING; // 待审核
+            $goods->card_send_order    = (int)($data['card_send_order']    ?? Goods::CARD_SEND_ORDER_SEQ);
+            $goods->stock_deduct_type  = (int)($data['stock_deduct_type']  ?? Goods::STOCK_DEDUCT_ON_PAY);
+            $goods->stock_display_type = (int)($data['stock_display_type'] ?? Goods::STOCK_DISPLAY_ACTUAL);
+            $goods->min_buy_qty        = max(1, (int)($data['min_buy_qty']   ?? 1));
+            $goods->limit_buy_qty      = max(0, (int)($data['limit_buy_qty'] ?? 0));
+            $goods->is_hidden          = (int)($data['is_hidden']          ?? 0);
+            $goods->stock_warning      = max(0, (int)($data['stock_warning'] ?? 0));
+            $goods->cost_price         = max(0, (float)($data['cost_price'] ?? 0));
+            $goods->fee_bear           = (int)($data['fee_bear']           ?? Goods::FEE_BEAR_MERCHANT);
+            $goods->coupon_disabled    = (int)($data['coupon_disabled']    ?? 0);
+            $goods->sort_weight        = (int)($data['sort_weight']        ?? 0);
+            $goods->query_password     = trim($data['query_password']      ?? '');
+            $goods->usage_guide        = $data['usage_guide']              ?? '';
+            $goods->status = !empty($data['save_to_warehouse'])
+                ? Goods::STATUS_WAREHOUSE
+                : Goods::STATUS_PENDING;
             $goods->save();
 
             Db::commit();
@@ -110,6 +132,11 @@ class GoodsManageController extends ApiController
             'category_id', 'name', 'description', 'cover_image',
             'price', 'original_price', 'type', 'delivery_type',
             'seo_title', 'seo_keywords', 'seo_description',
+            'card_send_order', 'stock_deduct_type', 'stock_display_type',
+            'min_buy_qty', 'limit_buy_qty', 'is_hidden',
+            'stock_warning', 'cost_price', 'fee_bear',
+            'coupon_disabled', 'sort_weight', 'query_password',
+            'usage_guide',
         ]);
 
         foreach ($data as $key => $value) {
@@ -117,6 +144,20 @@ class GoodsManageController extends ApiController
                 $goods->$key = $value;
             }
         }
+
+        $goods->card_send_order    = (int)($data['card_send_order']    ?? $goods->card_send_order);
+        $goods->stock_deduct_type  = (int)($data['stock_deduct_type']  ?? $goods->stock_deduct_type);
+        $goods->stock_display_type = (int)($data['stock_display_type'] ?? $goods->stock_display_type);
+        $goods->min_buy_qty        = max(1, (int)($data['min_buy_qty']   ?? $goods->min_buy_qty));
+        $goods->limit_buy_qty      = max(0, (int)($data['limit_buy_qty'] ?? $goods->limit_buy_qty));
+        $goods->is_hidden          = (int)($data['is_hidden']          ?? $goods->is_hidden);
+        $goods->stock_warning      = max(0, (int)($data['stock_warning'] ?? $goods->stock_warning));
+        $goods->cost_price         = max(0, (float)($data['cost_price'] ?? $goods->cost_price));
+        $goods->fee_bear           = (int)($data['fee_bear']           ?? $goods->fee_bear);
+        $goods->coupon_disabled    = (int)($data['coupon_disabled']    ?? $goods->coupon_disabled);
+        $goods->sort_weight        = (int)($data['sort_weight']        ?? $goods->sort_weight);
+        $goods->query_password     = isset($data['query_password']) ? trim($data['query_password']) : $goods->query_password;
+        $goods->usage_guide        = $data['usage_guide']              ?? $goods->usage_guide;
 
         // 修改后重新进入审核状态
         if ($goods->status == Goods::STATUS_ON_SALE) {
@@ -192,16 +233,39 @@ class GoodsManageController extends ApiController
 
         $status = (int) $this->request->param('status', -1);
 
-        // 申请重新上架：仅允许 status=2 → 0
+        // 申请重新上架
         if ($status === 0) {
-            if ($goods->status === 0) {
+            // 已在审核中，禁止重复提交
+            if ($goods->status === Goods::STATUS_PENDING) {
                 return $this->error('商品正在审核中，请勿重复提交');
             }
-            if ($goods->status !== Goods::STATUS_OFF_SALE) {
-                return $this->error('只有下架商品才能申请重新上架');
+            // 只有已下架(2)或仓库中(4)的商品可提交审核
+            if (!in_array($goods->status, [Goods::STATUS_OFF_SALE, Goods::STATUS_WAREHOUSE], true)) {
+                return $this->error('只有已下架或仓库中的商品才能提交审核');
             }
-            $goods->status = 0;
+            // relist_note 仅对下架商品（status=2）必填；仓库商品直接提审不需要
+            if ($goods->status === Goods::STATUS_OFF_SALE) {
+                $relistNote = trim($this->request->param('relist_note', ''));
+                if (empty($relistNote)) {
+                    return $this->error('请填写针对下架原因的改动说明');
+                }
+                $goods->relist_note = $relistNote;
+            }
+            $goods->status = Goods::STATUS_PENDING;
             $goods->save();
+
+            // 通知管理员（无论是下架重新上架还是仓库首次提审，均发通知）
+            try {
+                (new AdminNoticeService())->createRelistNotice(
+                    $merchant->id,
+                    (int) $goods->id,
+                    $goods->name,
+                    $merchant->shop_name
+                );
+            } catch (\Exception $e) {
+                // 通知失败不影响主流程
+            }
+
             return $this->success([], '已提交审核，等待管理员审核');
         }
 
