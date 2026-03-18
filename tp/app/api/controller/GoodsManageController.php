@@ -203,7 +203,7 @@ class GoodsManageController extends ApiController
             return $this->error('您还不是商家');
         }
 
-        $goods = Goods::where('id', $id)->where('merchant_id', $merchant->id)->find();
+        $goods = Goods::with('category')->where('id', $id)->where('merchant_id', $merchant->id)->find();
         if (!$goods) {
             return $this->error('商品不存在');
         }
