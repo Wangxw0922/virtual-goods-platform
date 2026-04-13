@@ -102,6 +102,8 @@ Route::group('api/after-sale', function () {
     Route::post('reply/:id', '\app\api\controller\AfterSaleController@reply');
     Route::post('close/:id', '\app\api\controller\AfterSaleController@close');
     Route::post('cancel/:id', '\app\api\controller\AfterSaleController@cancel');
+    Route::get(':id/messages', '\app\api\controller\AfterSaleController@messages');
+    Route::post(':id/messages', '\app\api\controller\AfterSaleController@sendMessage');
 })->middleware(\app\api\middleware\JwtAuth::class);
 
 // 支付相关
@@ -123,11 +125,23 @@ Route::any('api/payment/callback/mock', '\app\api\controller\PaymentController@m
 Route::group('api/merchant', function () {
     Route::post('apply', '\app\api\controller\MerchantController@apply');
     Route::get('info', '\app\api\controller\MerchantController@info');
+    Route::post('upload-image', '\app\api\controller\MerchantController@uploadImage');
     Route::post('update', '\app\api\controller\MerchantController@update');
     Route::get('dashboard', '\app\api\controller\MerchantController@dashboard');
     Route::post('withdraw', '\app\api\controller\MerchantController@withdraw');
     Route::get('orders', '\app\api\controller\MerchantController@orders');
+    Route::get('orders/exportCards', '\app\api\controller\MerchantController@exportCards');
     Route::post('manualDeliver', '\app\api\controller\MerchantController@manualDeliver');
+    Route::post('shop/close', '\app\api\controller\MerchantController@closeShop');
+    Route::post('shop/open', '\app\api\controller\MerchantController@openShop');
+})->middleware(\app\api\middleware\JwtAuth::class);
+
+// 限时折扣（商家）
+Route::group('api/merchant/flash-sales', function () {
+    Route::get('index', '\app\api\controller\FlashSaleController@index');
+    Route::post('create', '\app\api\controller\FlashSaleController@create');
+    Route::post('stop/:id', '\app\api\controller\FlashSaleController@stop');
+    Route::post('delete/:id', '\app\api\controller\FlashSaleController@delete');
 })->middleware(\app\api\middleware\JwtAuth::class);
 
 // 商品管理（商家后台）
@@ -142,6 +156,9 @@ Route::group('api/goods/manage', function () {
     Route::get('cardList', '\app\api\controller\GoodsManageController@cardList');
     Route::post('deleteCard/:id', '\app\api\controller\GoodsManageController@deleteCard');
 })->middleware(\app\api\middleware\JwtAuth::class);
+
+// 平台固定分类（无需登录）
+Route::get('api/categories/platform', '\app\api\controller\CategoryController@platform');
 
 // 商家分类管理
 Route::group('api/merchant/categories', function () {
@@ -178,9 +195,12 @@ Route::group('admin/api', function () {
     // 认证
     Route::get('auth/info', '\app\admin\controller\AuthController@info');
 
-    // 仪表盘
+    // 仪表盘 & 统计
     Route::get('dashboard', '\app\admin\controller\DashboardController@index');
+    Route::get('dashboard/pendingCounts', '\app\admin\controller\DashboardController@pendingCounts');
     Route::get('dashboard/transactionStats', '\app\admin\controller\DashboardController@transactionStats');
+    Route::get('dashboard/merchantStats', '\app\admin\controller\DashboardController@merchantStats');
+    Route::get('dashboard/goodsStats', '\app\admin\controller\DashboardController@goodsStats');
 
     // 商家管理
     Route::get('merchants', '\app\admin\controller\MerchantManageController@index');
@@ -188,6 +208,8 @@ Route::group('admin/api', function () {
     Route::post('merchants/audit', '\app\admin\controller\MerchantManageController@audit');
     Route::post('merchants/:id/disable', '\app\admin\controller\MerchantManageController@disable');
     Route::post('merchants/:id/enable', '\app\admin\controller\MerchantManageController@enable');
+    Route::post('merchants/:id/loginAs', '\app\admin\controller\MerchantManageController@loginAs');
+    Route::post('merchants/:id/remark', '\app\admin\controller\MerchantManageController@updateRemark');
 
     // 商品管理
     Route::get('goods', '\app\admin\controller\GoodsManageController@index');
@@ -199,6 +221,8 @@ Route::group('admin/api', function () {
     // 订单管理
     Route::get('orders', '\app\admin\controller\OrderController@index');
     Route::get('orders/:id', '\app\admin\controller\OrderController@detail');
+    Route::post('orders/:id/reDeliver', '\app\admin\controller\OrderController@reDeliver');
+    Route::post('orders/:id/refund', '\app\admin\controller\OrderController@refund');
 
     // 用户管理
     Route::get('users', '\app\admin\controller\UserController@index');
@@ -208,6 +232,9 @@ Route::group('admin/api', function () {
     // 提现管理
     Route::get('withdrawals', '\app\admin\controller\WithdrawalController@list');
     Route::post('withdrawals/audit', '\app\admin\controller\WithdrawalController@audit');
+    Route::get('withdrawals/platformBalance', '\app\admin\controller\WithdrawalController@platformBalance');
+    Route::get('withdrawals/exportAlipay', '\app\admin\controller\WithdrawalController@exportAlipay');
+    Route::get('withdrawals/exportBank', '\app\admin\controller\WithdrawalController@exportBank');
 
     // 售后/投诉管理
     Route::get('after-sales', '\app\admin\controller\AfterSaleController@index');
@@ -253,11 +280,14 @@ Route::group('admin/api', function () {
     Route::get('fee-rate/merchants', '\app\admin\controller\FeeRateController@getMerchants');
     Route::post('fee-rate/saveMerchantRate', '\app\admin\controller\FeeRateController@saveMerchantRate');
 
-    // 买家黑名单
+    // 买家黑名单 & 白名单
     Route::get('blacklist', '\app\admin\controller\BlacklistController@index');
     Route::post('blacklist/create', '\app\admin\controller\BlacklistController@create');
     Route::post('blacklist/delete/:id', '\app\admin\controller\BlacklistController@delete');
     Route::post('blacklist/toggle/:id', '\app\admin\controller\BlacklistController@toggle');
+    Route::get('whitelist', '\app\admin\controller\BlacklistController@whitelist');
+    Route::post('whitelist/create', '\app\admin\controller\BlacklistController@createWhitelist');
+    Route::get('blacklist/intercepts', '\app\admin\controller\BlacklistController@intercepts');
 
     // 全平台资金流水
     Route::get('fund-flows', '\app\admin\controller\AdminFundFlowController@index');
@@ -270,6 +300,11 @@ Route::group('admin/api', function () {
     Route::get('messages', '\app\admin\controller\MessageController@index');
     Route::post('messages/send', '\app\admin\controller\MessageController@send');
     Route::get('messages/merchant-search', '\app\admin\controller\MessageController@merchantSearch');
+
+    // 管理员通知
+    Route::get('admin-notices', '\app\admin\controller\AdminNoticeController@index');
+    Route::get('admin-notices/unread-count', '\app\admin\controller\AdminNoticeController@unreadCount');
+    Route::post('admin-notices/mark-read', '\app\admin\controller\AdminNoticeController@markRead');
 
 })->middleware(\app\admin\middleware\AdminAuth::class);
 

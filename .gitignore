@@ -1,0 +1,58 @@
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ===== 本地工具 =====
+.claude/
+.playwright-mcp/
+.qoder/
+.svn/
+
+# ===== ThinkPHP 后端 (tp/) =====
+tp/vendor/
+tp/.env
+tp/runtime/
+tp/public/static/
+tp/*.phar
+tp/composer.lock
+
+# ===== Vue 前端 (vue/) =====
+vue/node_modules/
+vue/dist/
+vue/.env.local
+vue/.env.*.local
+
+# ===== 构建产物 =====
+tp/public/assets/
+tp/public/admin/
+tp/public/merchant/
+
+# ===== 日志 =====
+*.log
+logs/
+
+# ===== 敏感配置 =====
+*.env
+!tp/.example.env
+cookies.txt
+test_login.py
+
+# ===== 临时 / 草稿文件 =====
+2026-03-12-faka-platform-design.md
+AGENTS.md
+CLAUDE.md
+www.ka.com_80.conf
+docs/
+
+# ===== 根目录冗余文件 =====
+new-faka.sql

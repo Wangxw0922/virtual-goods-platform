@@ -9,7 +9,7 @@ class MerchantMessageController extends ApiController
 {
     private MerchantMessageService $service;
 
-    public function __construct()
+    protected function initialize(): void
     {
         $this->service = new MerchantMessageService();
     }

@@ -54,6 +54,47 @@ class MerchantMessageService
     }
 
     /**
+     * 管理员审核通过：通知商户商品已上架
+     */
+    public function createApproveNotice(
+        int $merchantId,
+        int $adminId,
+        int $goodsId,
+        string $goodsName
+    ): void {
+        MerchantMessage::create([
+            'merchant_id' => $merchantId,
+            'admin_id'    => $adminId,
+            'type'        => MerchantMessage::TYPE_GOODS_APPROVED,
+            'title'       => "您的商品「{$goodsName}」已审核通过并上架",
+            'content'     => '恭喜！您提交的商品已通过审核，现已正式上架销售。',
+            'reason'      => null,
+            'goods_id'    => $goodsId,
+        ]);
+    }
+
+    /**
+     * 管理员拒绝重新上架申请：通知商户
+     */
+    public function createRelistRejectedNotice(
+        int $merchantId,
+        int $adminId,
+        int $goodsId,
+        string $goodsName,
+        string $reason
+    ): void {
+        MerchantMessage::create([
+            'merchant_id' => $merchantId,
+            'admin_id'    => $adminId,
+            'type'        => MerchantMessage::TYPE_GOODS_RELIST_REJECTED,
+            'title'       => "您的商品「{$goodsName}」重新上架申请被拒绝",
+            'content'     => '您提交的重新上架申请未通过审核，请查看拒绝原因并修改后重新提交。',
+            'reason'      => $reason,
+            'goods_id'    => $goodsId,
+        ]);
+    }
+
+    /**
      * 获取管理员已发消息列表（分页）
      */
     public function getAdminMessageList(int $page, int $pageSize, int $merchantId = 0, int $type = 0): array
@@ -84,10 +125,12 @@ class MerchantMessageService
             'page'      => $page,
         ]);
 
+        $items = $paginator->items();
         $list = array_map(function ($item) {
-            $item['type_label'] = MerchantMessage::$typeLabels[$item['type']] ?? '';
-            return $item;
-        }, $paginator->items()->toArray());
+            $row = is_array($item) ? $item : $item->toArray();
+            $row['type_label'] = MerchantMessage::$typeLabels[$row['type']] ?? '';
+            return $row;
+        }, is_array($items) ? $items : $items->toArray());
 
         return [
             'list'      => $list,
@@ -116,10 +159,12 @@ class MerchantMessageService
                 'page'      => $page,
             ]);
 
+        $items = $paginator->items();
         $list = array_map(function ($item) {
-            $item['type_label'] = MerchantMessage::$typeLabels[$item['type']] ?? '';
-            return $item;
-        }, $paginator->items()->toArray());
+            $row = is_array($item) ? $item : $item->toArray();
+            $row['type_label'] = MerchantMessage::$typeLabels[$row['type']] ?? '';
+            return $row;
+        }, is_array($items) ? $items : $items->toArray());
 
         return [
             'list'      => $list,

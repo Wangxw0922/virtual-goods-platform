@@ -19,12 +19,16 @@ class MerchantMessage extends Model
         'is_read'     => 'integer',
     ];
 
-    const TYPE_GOODS_OFFLINE = 1;
-    const TYPE_ADMIN_MANUAL  = 2;
+    const TYPE_GOODS_OFFLINE         = 1;
+    const TYPE_ADMIN_MANUAL          = 2;
+    const TYPE_GOODS_APPROVED        = 3;
+    const TYPE_GOODS_RELIST_REJECTED = 4;
 
     public static array $typeLabels = [
-        self::TYPE_GOODS_OFFLINE => '商品下架通知',
-        self::TYPE_ADMIN_MANUAL  => '管理员消息',
+        self::TYPE_GOODS_OFFLINE         => '商品下架通知',
+        self::TYPE_ADMIN_MANUAL          => '管理员消息',
+        self::TYPE_GOODS_APPROVED        => '商品上架通知',
+        self::TYPE_GOODS_RELIST_REJECTED => '重新上架审核拒绝',
     ];
 
     public function goods(): \think\model\relation\BelongsTo

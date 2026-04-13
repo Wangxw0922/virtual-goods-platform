@@ -1,0 +1,178 @@
+/* 全局样式变量 */
+:root {
+  --primary-color: #409eff;
+  --success-color: #67c23a;
+  --warning-color: #e6a23c;
+  --danger-color: #f56c6c;
+  --info-color: #909399;
+  --text-primary: #333;
+  --text-regular: #666;
+  --text-secondary: #999;
+  --border-color: #dcdfe6;
+  --background-color: #f5f7fa;
+}
+
+/* 重置样式 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background-color: var(--background-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 移动端适配基础样式 */
+@media screen and (max-width: 768px) {
+  body {
+    font-size: 13px;
+  }
+}
+
+/* 通用工具类 */
+.text-success {
+  color: var(--success-color) !important;
+}
+
+.text-danger {
+  color: var(--danger-color) !important;
+}
+
+.text-warning {
+  color: var(--warning-color) !important;
+}
+
+.text-info {
+  color: var(--info-color) !important;
+}
+
+.text-primary {
+  color: var(--primary-color) !important;
+}
+
+/* 页面标题通用样式 */
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+}
+
+@media screen and (max-width: 768px) {
+  .page-title {
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+}
+
+/* 筛选栏通用样式 */
+.filter-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media screen and (max-width: 768px) {
+  .filter-bar {
+    gap: 8px;
+  }
+
+  .filter-bar > * {
+    width: 100% !important;
+  }
+}
+
+/* 分页通用样式 */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+@media screen and (max-width: 768px) {
+  .pagination {
+    overflow-x: auto;
+  }
+}
+
+/* 卡片响应式布局 */
+.el-row {
+  margin: 0 -8px !important;
+}
+
+.el-col {
+  padding: 8px;
+}
+
+/* 移动端表格优化 */
+@media screen and (max-width: 768px) {
+  .el-table {
+    font-size: 12px;
+  }
+
+  .el-table th {
+    padding: 8px 0;
+  }
+
+  .el-table td {
+    padding: 8px 0;
+  }
+
+  .el-table .cell {
+    padding: 0 8px;
+  }
+}
+
+/* 移动端对话框优化 */
+@media screen and (max-width: 768px) {
+  .el-dialog {
+    width: 90% !important;
+    margin: 20px auto !important;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .el-dialog__body {
+    padding: 16px;
+  }
+
+  .el-dialog__header {
+    padding: 12px 16px;
+  }
+}
+
+/* 移动端表单优化 */
+@media screen and (max-width: 768px) {
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+
+  .el-form-item__label {
+    font-size: 13px;
+  }
+}
+
+/* 隐藏滚动条但保留功能 */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 安全区域适配（适用于 iPhone X+） */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
